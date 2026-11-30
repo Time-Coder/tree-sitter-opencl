@@ -1,0 +1,90 @@
+# Build the platform wheels and the sdist, and publish them to PyPI.
+#
+# The extension is compiled against the limited API (`Py_LIMITED_API=0x03070000`,
+# set in setup.py together with the `bdist_wheel.py_limited_api: cp37` option), so
+# one cp37-abi3 wheel per OS/architecture serves every CPython from 3.7 up -- there
+# is deliberately no per-interpreter matrix. cibuildwheel reads its build selector,
+# front end and self-test from `[tool.cibuildwheel]` in pyproject.toml; the four
+# runners below are the whole matrix:
+#
+# - ubuntu-22.04 -> the manylinux x86_64 wheel (glibc 2.17, the oldest tag the
+#   extension can honestly carry);
+# - windows-latest -> win_amd64;
+# - macos-13 -> macosx x86_64 (the Intel Mac);
+# - macos-14 -> macosx arm64 (the M1; the machine PyGPGPU's Metal CI also runs on).
+#
+# The publish step uses PyPI Trusted Publishing (OIDC): the token is minted per run
+# by PyPI from the repository's configured publisher, so no secret is stored here.
+# One-time setup, on pypi.org under the project's Publishing settings: add this
+# repository with workflow `publish.yml`, environment `pypi`. `environment: pypi`
+# also makes the final upload wait for a manual approval click the first time (and
+# on any run, when configured to require it), which is what keeps a stolen tag from
+# publishing without a human.
+#
+# Uploads are gated on `if: startsWith(github.ref, 'refs/tags/v')`: a manual
+# workflow_dispatch run builds everything and leaves it as artifacts, publishing
+# nothing, which is how a build problem is found before the tag exists.
+
+name: Publish wheels
+
+on:
+  push:
+    tags: ["v*"]
+  workflow_dispatch:
+
+jobs:
+  build_wheels:
+    name: wheels on ${{ matrix.os }}
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-22.04, windows-latest, macos-13, macos-14]
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build the wheels (cp37-abi3, one per platform)
+        uses: pypa/cibuildwheel@v2
+        # Output lands in ./wheelhouse. The self-test
+        # (`import tree_sitter_opencl; language()`) runs inside every wheel
+        # before it is accepted.
+      - uses: actions/upload-artifact@v4
+        with:
+          name: wheels-${{ matrix.os }}
+          path: wheelhouse/*.whl
+          if-no-files-found: error
+
+  build_sdist:
+    name: sdist
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Build the sdist
+        run: |
+          python -m pip install build
+          python -m build --sdist
+      - uses: actions/upload-artifact@v4
+        with:
+          name: sdist
+          path: dist/*.tar.gz
+          if-no-files-found: error
+
+  publish:
+    name: publish to PyPI
+    needs: [build_wheels, build_sdist]
+    if: startsWith(github.ref, 'refs/tags/v')
+    runs-on: ubuntu-latest
+    environment: pypi
+    permissions:
+      # The one permission Trusted Publishing needs: mint the token from the
+      # job's own OIDC identity. No PYPI token is stored in the repository.
+      id-token: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          path: dist
+          merge-multiple: true
+      - name: Publish everything the tag built
+        uses: pypa/gh-action-pypi-publish@release/v1
