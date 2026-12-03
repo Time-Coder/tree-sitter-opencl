@@ -10,8 +10,11 @@
 # - ubuntu-22.04 -> the manylinux x86_64 wheel (glibc 2.17, the oldest tag the
 #   extension can honestly carry);
 # - windows-latest -> win_amd64;
-# - macos-13 -> macosx x86_64 (the Intel Mac);
-# - macos-14 -> macosx arm64 (the M1; the machine PyGPGPU's Metal CI also runs on).
+# - macos-15 -> BOTH macOS wheels: the runner is Apple silicon (arm64), and
+#   cibuildwheel cross-compiles the x86_64 wheel on it (the parser is plain C, which
+#   cross-builds cleanly), so one runner delivers macosx arm64 + macosx x86_64. The
+#   macos-13/macos-14 labels used here before are retired -- jobs on them were
+#   reclaimed after a second or queued forever.
 #
 # The publish step uses PyPI Trusted Publishing (OIDC): the token is minted per run
 # by PyPI from the repository's configured publisher, so no secret is stored here.
@@ -39,7 +42,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [ubuntu-22.04, windows-latest, macos-13, macos-14]
+        os: [ubuntu-22.04, windows-latest, macos-15]
     steps:
       - uses: actions/checkout@v4
       - name: Build the wheels (cp37-abi3, one per platform; cibuildwheel pinned to the 4.3 line)

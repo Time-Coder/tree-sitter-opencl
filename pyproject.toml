@@ -114,5 +114,12 @@ test-command = "python -c \"import tree_sitter_opencl; tree_sitter_opencl.langua
 [tool.cibuildwheel.windows]
 archs = ["auto64", "auto32"]
 
+# The macOS runner is Apple silicon, so both macOS wheels are spelled out: arm64 natively,
+# x86_64 cross-compiled (the parser is plain C -- it cross-builds cleanly with the
+# deployment target carrying the compatibility promise). Without the archs list the
+# arm64 runner builds only arm64, and Intel Mac users would fall back to the sdist.
+[tool.cibuildwheel.macos]
+archs = ["arm64", "x86_64"]
+
 [tool.pytest.ini_options]
 testpaths = ["bindings/python/tree_sitter_opencl/tests"]
