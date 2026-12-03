@@ -83,6 +83,11 @@ setup(
     # `bdist_wheel` would still tag the wheel `cp37-cp37m`. Set here so every
     # build front end -- `build`, `pip wheel`, cibuildwheel -- produces abi3
     # without being told to, which is what makes target-size a single wheel.
-    options={"bdist_wheel": {"py_limited_api": "cp37"}},
+    # The option is conditional like the macro above it: a FREE-THREADED build interpreter
+    # (Py_GIL_DISABLED, e.g. the default python3.14t of a recent manylinux image) cannot
+    # carry Py_LIMITED_API at all -- setuptools' bdist_wheel refuses the option there
+    # ("`py_limited_api='cp37'` not supported") -- so on one it must be omitted, and that
+    # build gets a version-specific wheel, which is the honest tag for its ABI.
+    **({"options": {"bdist_wheel": {"py_limited_api": "cp37"}}} if limited_api else {}),
     cmdclass={"build": Build},
 )

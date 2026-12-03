@@ -79,6 +79,13 @@ version = { attr = "tree_sitter_opencl.__version__" }
 # whose binding is a few hundred bytes of stable-API glue.
 [tool.cibuildwheel]
 build-frontend = "build"
+# One build interpreter per platform: the wheel is abi3, so twelve interpreters would
+# produce the identical artifact twelve times. cp312 is also the last CPython whose
+# default build is NOT free-threaded -- cibuildwheel v4 includes 3.14t in its default
+# set, and a free-threaded interpreter cannot carry Py_LIMITED_API (setuptools refuses
+# the cp37 option there), so the single non-ft builder is a correctness choice as well
+# as a speed one. The self-test still runs on every interpreter downloaded.
+build = "cp312-*"
 # The Linux wheel is built inside the manylinux2014 container (glibc 2.17 --
 # CentOS 7-era, the oldest tag the community still accepts), so a user's glibc
 # needs nothing newer than what CentOS 7 shipped. This is pinned rather than
