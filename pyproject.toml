@@ -39,7 +39,7 @@ classifiers = [
     "Programming Language :: Python :: 3.14",
     "Programming Language :: Python :: 3.15",
     "Topic :: Software Development :: Compilers",
-    "Topic :: Text Editors :: Syntax Highlighting",
+    "Topic :: Text Processing :: Linguistic",
     "Typing :: Typed",
 ]
 # A runtime dependency, not an extra: `tree_sitter_opencl/__init__.py` imports
