@@ -295,3 +295,12 @@ the OpenCL C modifications are Copyright (c) 2023 Peter Lef. See
 
 - [`github.com/lefp/tree-sitter-opencl`](https://github.com/lefp/tree-sitter-opencl) — the grammar this package is forked from
 - [`PyGPGPU`](https://github.com/Time-Coder/PyGPGPU) — uses this grammar to read OpenCL kernels
+
+## Releasing
+
+Publishing is automated: `git tag vX.Y.Z && git push origin vX.Y.Z` builds the
+cp37-abi3 wheels on ubuntu-22.04 (manylinux2014, glibc 2.17), windows (win_amd64 +
+win32) and macos-15 (arm64 natively, x86_64 cross-compiled), plus the sdist, and
+uploads everything to PyPI via Trusted Publishing -- no tokens, no local builds.
+The manual scripts remain as fallbacks (`local_build.py`, `build_matrix.py`) for
+building on a specific machine, but the CI workflow is the canonical path.
