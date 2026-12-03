@@ -78,7 +78,6 @@ version = { attr = "tree_sitter_opencl.__version__" }
 # That replaced an eighteen-wheel matrix (3.7-3.15 x 32/64-bit) for a grammar
 # whose binding is a few hundred bytes of stable-API glue.
 [tool.cibuildwheel]
-build = "cp37-abi3-*"
 build-frontend = "build"
 # The Linux wheel is built inside the manylinux2014 container (glibc 2.17 --
 # CentOS 7-era, the oldest tag the community still accepts), so a user's glibc
@@ -86,9 +85,27 @@ build-frontend = "build"
 # left to cibuildwheel's default because that default changed to
 # manylinux_2_28 (glibc 2.28) in releases after May 2025: an unpinned value
 # would silently raise the compatibility floor on every cibuildwheel upgrade.
+# The wheel's ABI tag comes from setup.py (`bdist_wheel.py_limited_api: cp37`), NOT
+# from this section: cibuildwheel's identifiers are interpreter-platform pairs
+# (cp312-manylinux_x86_64, ...), and a selector like "cp37-abi3-*" matches none of
+# them -- cibuildwheel then refuses to run ("No build identifiers selected"). The
+# default selector builds and tests on every interpreter the platform offers, which
+# for an abi3 wheel is the honest shape: one artifact, exercised widely; abi3audit
+# (built into v4) rejects any stable-ABI violation.
+#
 manylinux-x86_64-image = "manylinux2014"
+
+# Win32 stays a first-class deliverable: PyPI carries the 32-bit wheel today (the
+# manual matrices built one on purpose), and 32-bit Windows is still what an embedded
+# distribution or an old installer runs on. cibuildwheel's `auto` on an x64 runner
+# already builds x86 today, but its docs warn a future release may drop 32-bit from
+# `auto` -- spelling both out keeps the wheel count four (win64, win32, two macOS)
+# rather than silently shrinking to three.
 test-requires = ["tree-sitter>=0.20"]
 test-command = "python -c \"import tree_sitter_opencl; tree_sitter_opencl.language()\""
+
+[tool.cibuildwheel.windows]
+archs = ["auto64", "auto32"]
 
 [tool.pytest.ini_options]
 testpaths = ["bindings/python/tree_sitter_opencl/tests"]

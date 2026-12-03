@@ -42,8 +42,8 @@ jobs:
         os: [ubuntu-22.04, windows-latest, macos-13, macos-14]
     steps:
       - uses: actions/checkout@v4
-      - name: Build the wheels (cp37-abi3, one per platform)
-        uses: pypa/cibuildwheel@v2
+      - name: Build the wheels (cp37-abi3, one per platform; cibuildwheel pinned to the 4.3 line)
+        uses: pypa/cibuildwheel@v4.3
         # Output lands in ./wheelhouse. The self-test
         # (`import tree_sitter_opencl; language()`) runs inside every wheel
         # before it is accepted.
