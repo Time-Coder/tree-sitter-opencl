@@ -101,6 +101,11 @@ build = "cp312-*"
 # (built into v4) rejects any stable-ABI violation.
 #
 manylinux-x86_64-image = "manylinux2014"
+# The aarch64 wheel carries the same floor: manylinux2014's aarch64 image is also
+# glibc 2.17, so a cloud ARM box or a Jetson-class board needs nothing newer. Pinned
+# beside the x86_64 image on purpose -- an unpinned value would raise the aarch64
+# floor silently on the same cibuildwheel upgrade that raises the x86_64 one.
+manylinux-aarch64-image = "manylinux2014"
 
 # Win32 stays a first-class deliverable: PyPI carries the 32-bit wheel today (the
 # manual matrices built one on purpose), and 32-bit Windows is still what an embedded

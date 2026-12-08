@@ -9,6 +9,13 @@
 #
 # - ubuntu-22.04 -> the manylinux x86_64 wheel (glibc 2.17, the oldest tag the
 #   extension can honestly carry);
+# - ubuntu-24.04-arm -> the manylinux aarch64 wheel, NATIVE on the runner (no
+#   QEMU emulation -- an arm64 hosted runner builds it directly and quickly).
+#   This is what keeps a Linux/ARM user off the sdist path: without the wheel,
+#   `pip install` falls back to compiling src/parser.c, which fails the moment
+#   python3-dev is absent ("Python.h: No such file or directory" on an
+#   ubuntu-20.04 aarch64 box). The wheel carries the same manylinux2014 glibc
+#   2.17 floor as x86_64; the pyproject table pins the image;
 # - windows-latest -> win_amd64;
 # - macos-15 -> BOTH macOS wheels: the runner is Apple silicon (arm64), and
 #   cibuildwheel cross-compiles the x86_64 wheel on it (the parser is plain C, which
@@ -56,6 +63,27 @@ jobs:
           path: wheelhouse/*.whl
           if-no-files-found: error
 
+  build_wheels_arm:
+    # The aarch64 wheel, built natively on an arm64 hosted runner.
+    #
+    # A separate job rather than a matrix entry because the wheel count differs:
+    # this runner produces ONE wheel (manylinux_aarch64) where the x86_64 runner
+    # produces one too -- so the matrix would serve -- but naming the job keeps
+    # the release notes' "what got built where" readable and gives the arm
+    # runner its own retry handle (the arm64 fleet is smaller; a capacity queue
+    # can be re-run alone).
+    name: aarch64 wheel
+    runs-on: ubuntu-24.04-arm
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build the aarch64 wheel (native, no emulation; same manylinux2014 floor)
+        uses: pypa/cibuildwheel@v4.3
+      - uses: actions/upload-artifact@v4
+        with:
+          name: wheels-ubuntu-24.04-arm
+          path: wheelhouse/*.whl
+          if-no-files-found: error
+
   build_sdist:
     name: sdist
     runs-on: ubuntu-latest
@@ -76,7 +104,7 @@ jobs:
 
   publish:
     name: publish to PyPI
-    needs: [build_wheels, build_sdist]
+    needs: [build_wheels, build_wheels_arm, build_sdist]
     if: startsWith(github.ref, 'refs/tags/v')
     runs-on: ubuntu-latest
     environment: pypi
