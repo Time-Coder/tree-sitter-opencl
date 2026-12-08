@@ -32,7 +32,7 @@ import tree_sitter
 # reader rather than importing this module, which is required here because the
 # module needs `_binding` and that extension does not exist until after the
 # build. The published metadata and this attribute therefore cannot disagree.
-__version__ = "0.0.5"
+__version__ = "0.0.6"
 
 # The capsule name ``binding.c`` hands to ``PyCapsule_New``. ``GetPointer``
 # checks it, so a capsule from some other grammar is refused instead of being
